@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import cl.barriodigital.catalog.dto.FieldRequest;
 import cl.barriodigital.catalog.dto.ProcedureRequest;
 import cl.barriodigital.catalog.model.FieldType;
+import cl.barriodigital.catalog.model.ProcedureIcons;
 
 /** El catálogo inicial debe ser coherente: si no lo es, el arranque del servicio fallaría. */
 class CatalogSeederTest {
@@ -44,5 +45,13 @@ class CatalogSeederTest {
         long conDireccion = CatalogSeeder.seeds().stream()
                 .filter(s -> s.fields().stream().anyMatch(f -> "direccion".equals(f.key()))).count();
         assertThat(conDireccion).isGreaterThanOrEqualTo(8);
+    }
+
+    @Test
+    void todosLosTramitesInicialesTienenUnIconoDeLaGaleria() {
+        for (ProcedureRequest seed : CatalogSeeder.seeds()) {
+            assertThat(CatalogSeeder.ICONS).as(seed.name()).containsKey(seed.name());
+            assertThat(ProcedureIcons.ALLOWED).as(seed.name()).contains(CatalogSeeder.ICONS.get(seed.name()));
+        }
     }
 }

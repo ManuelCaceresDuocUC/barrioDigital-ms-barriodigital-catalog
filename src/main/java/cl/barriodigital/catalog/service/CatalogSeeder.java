@@ -1,6 +1,7 @@
 package cl.barriodigital.catalog.service;
 
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +26,21 @@ public class CatalogSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(CatalogSeeder.class);
 
+    /** Icono de cada trámite inicial (claves de {@code ProcedureIcons}). */
+    static final Map<String, String> ICONS = Map.ofEntries(
+            Map.entry("Demarcación de paso peatonal", "crosswalk"),
+            Map.entry("Resalto reductor de velocidad", "speed-bump"),
+            Map.entry("Señalización y demarcación vial", "road-sign"),
+            Map.entry("Refugio peatonal", "bus-stop"),
+            Map.entry("Estacionamiento reservado", "parking"),
+            Map.entry("Reparación de luminaria pública", "streetlight"),
+            Map.entry("Retiro de escombros o ramas", "waste"),
+            Map.entry("Permiso de ocupación de bien nacional de uso público", "plaza"),
+            Map.entry("Permiso de mesas y sillas en la vía pública", "table"),
+            Map.entry("Subsidio al consumo de agua potable (SAP)", "water"),
+            Map.entry("Exención de derechos de aseo domiciliario", "home"),
+            Map.entry("Certificado de no deuda de aseo domiciliario", "certificate"));
+
     private final ProcedureRepository repository;
     private final ProcedureService service;
 
@@ -37,9 +53,14 @@ public class CatalogSeeder implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         int created = 0;
         for (ProcedureRequest seed : seeds()) {
+            String icon = ICONS.get(seed.name());
             if (!repository.existsByNameIgnoreCase(seed.name())) {
-                service.create(seed);
+                service.create(new ProcedureRequest(seed.name(), seed.requirements(), seed.dailyQuota(),
+                        seed.category(), seed.fields(), icon));
                 created++;
+            } else if (icon != null) {
+                // Trámites cargados antes de que existieran los iconos.
+                service.setIconIfMissing(seed.name(), icon);
             }
         }
         if (created > 0) {

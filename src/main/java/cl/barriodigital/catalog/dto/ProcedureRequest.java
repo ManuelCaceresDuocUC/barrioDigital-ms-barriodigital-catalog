@@ -2,6 +2,7 @@ package cl.barriodigital.catalog.dto;
 
 import java.util.List;
 
+import cl.barriodigital.catalog.model.ProcedureIcons;
 import cl.barriodigital.catalog.model.ProcedureType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -31,5 +32,14 @@ public record ProcedureRequest(
 
         @Size(max = 20, message = "Un trámite admite hasta {max} campos")
         @Valid
-        List<FieldRequest> fields) {
+        List<FieldRequest> fields,
+
+        @Size(max = ProcedureIcons.MAX_LENGTH, message = "El icono admite hasta {max} caracteres")
+        String icon) {
+
+    /** Sin icono: el trámite queda con el genérico. */
+    public ProcedureRequest(String name, String requirements, Integer dailyQuota, String category,
+            List<FieldRequest> fields) {
+        this(name, requirements, dailyQuota, category, fields, null);
+    }
 }

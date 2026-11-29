@@ -17,5 +17,7 @@ public interface ProcedureRepository extends JpaRepository<ProcedureType, Long> 
 
     boolean existsByNameIgnoreCase(String name);
 
+    Optional<ProcedureType> findByNameIgnoreCase(String name);
+
     boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
 }

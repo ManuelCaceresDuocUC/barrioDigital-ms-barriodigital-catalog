@@ -129,4 +129,27 @@ class ProcedureServiceTest {
         assertThat(tipo.getDailyQuota()).isEqualTo(40);
         assertThat(tipo.getRequirements()).isEqualTo("Dirección exacta");
     }
+
+    @Test
+    void unIconoFueraDeLaGaleriaSeRechaza() {
+        ProcedureType tipo = procedure(true);
+        when(repository.findById(3L)).thenReturn(Optional.of(tipo));
+
+        assertThatThrownBy(() -> service.update(3L, new ProcedureRequest("Poda de árbol", "Dirección exacta", 5,
+                "Aseo", List.of(), "no-existe"))).isInstanceOf(InvalidProcedureException.class);
+    }
+
+    @Test
+    void elIconoInicialNoPisaUnoYaElegido() {
+        ProcedureType conIcono = procedure(true);
+        conIcono.setIcon("tree");
+        ProcedureType sinIcono = procedure(true);
+        when(repository.findByNameIgnoreCase("Poda de árbol")).thenReturn(Optional.of(conIcono), Optional.of(sinIcono));
+
+        service.setIconIfMissing("Poda de árbol", "waste");
+        service.setIconIfMissing("Poda de árbol", "waste");
+
+        assertThat(conIcono.getIcon()).isEqualTo("tree");
+        assertThat(sinIcono.getIcon()).isEqualTo("waste");
+    }
 }
