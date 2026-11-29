@@ -19,6 +19,7 @@ import cl.barriodigital.catalog.exception.InvalidProcedureException;
 import cl.barriodigital.catalog.exception.ProcedureNotFoundException;
 import cl.barriodigital.catalog.model.FieldType;
 import cl.barriodigital.catalog.model.ProcedureField;
+import cl.barriodigital.catalog.model.ProcedureIcons;
 import cl.barriodigital.catalog.model.ProcedureType;
 import cl.barriodigital.catalog.repository.ProcedureRepository;
 
@@ -100,6 +101,26 @@ public class ProcedureService {
         entity.setCategory(request.category() == null || request.category().isBlank()
                 ? "General" : request.category().trim());
         applyFields(entity, request.fields() == null ? List.of() : request.fields());
+        entity.setIcon(validIcon(request.icon()));
+    }
+
+    private static String validIcon(String icon) {
+        if (icon == null || icon.isBlank()) {
+            return null;
+        }
+        String clean = icon.trim();
+        if (!ProcedureIcons.ALLOWED.contains(clean)) {
+            throw new InvalidProcedureException("El icono '" + clean + "' no existe en la galería");
+        }
+        return clean;
+    }
+
+    /** Asigna el icono a un trámite que aún no tiene uno (no pisa la elección del administrador). */
+    @Transactional
+    public void setIconIfMissing(String name, String icon) {
+        repository.findByNameIgnoreCase(name)
+                .filter(p -> p.getIcon() == null)
+                .ifPresent(p -> p.setIcon(validIcon(icon)));
     }
 
     /**

@@ -11,7 +11,8 @@ public record ProcedureResponse(
         Integer dailyQuota,
         boolean active,
         String category,
-        List<FieldResponse> fields) {
+        List<FieldResponse> fields,
+        String icon) {
 
     public static ProcedureResponse from(ProcedureType entity) {
         return new ProcedureResponse(
@@ -21,6 +22,7 @@ public record ProcedureResponse(
                 entity.getDailyQuota(),
                 entity.isActive(),
                 entity.getCategory(),
-                entity.getFields().stream().map(FieldResponse::from).toList());
+                entity.getFields().stream().map(FieldResponse::from).toList(),
+                entity.getIcon());
     }
 }

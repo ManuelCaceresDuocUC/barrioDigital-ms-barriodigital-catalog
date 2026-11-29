@@ -50,6 +50,10 @@ public class ProcedureType {
     @Column(nullable = false, length = CATEGORY_MAX)
     private String category = "General";
 
+    /** Clave del icono (ver {@link ProcedureIcons}); nulo si no se eligió uno. */
+    @Column(length = ProcedureIcons.MAX_LENGTH)
+    private String icon;
+
     @OneToMany(mappedBy = "procedure", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
     private List<ProcedureField> fields = new ArrayList<>();
