@@ -1,6 +1,9 @@
 package cl.barriodigital.catalog.dto;
 
+import java.util.List;
+
 import cl.barriodigital.catalog.model.ProcedureType;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -21,5 +24,12 @@ public record ProcedureRequest(
 
         @NotNull(message = "El cupo diario es obligatorio")
         @Min(value = 0, message = "El cupo diario no puede ser negativo")
-        Integer dailyQuota) {
+        Integer dailyQuota,
+
+        @Size(max = ProcedureType.CATEGORY_MAX, message = "La categoría admite hasta {max} caracteres")
+        String category,
+
+        @Size(max = 20, message = "Un trámite admite hasta {max} campos")
+        @Valid
+        List<FieldRequest> fields) {
 }

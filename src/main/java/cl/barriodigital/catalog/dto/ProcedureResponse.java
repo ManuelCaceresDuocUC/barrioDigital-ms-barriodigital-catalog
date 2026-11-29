@@ -1,5 +1,7 @@
 package cl.barriodigital.catalog.dto;
 
+import java.util.List;
+
 import cl.barriodigital.catalog.model.ProcedureType;
 
 public record ProcedureResponse(
@@ -7,7 +9,9 @@ public record ProcedureResponse(
         String name,
         String requirements,
         Integer dailyQuota,
-        boolean active) {
+        boolean active,
+        String category,
+        List<FieldResponse> fields) {
 
     public static ProcedureResponse from(ProcedureType entity) {
         return new ProcedureResponse(
@@ -15,6 +19,8 @@ public record ProcedureResponse(
                 entity.getName(),
                 entity.getRequirements(),
                 entity.getDailyQuota(),
-                entity.isActive());
+                entity.isActive(),
+                entity.getCategory(),
+                entity.getFields().stream().map(FieldResponse::from).toList());
     }
 }
