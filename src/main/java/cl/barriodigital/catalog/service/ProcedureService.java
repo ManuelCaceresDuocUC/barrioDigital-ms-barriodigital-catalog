@@ -1,15 +1,24 @@
 package cl.barriodigital.catalog.service;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import cl.barriodigital.catalog.dto.FieldRequest;
 import cl.barriodigital.catalog.dto.ProcedureRequest;
 import cl.barriodigital.catalog.dto.ProcedureResponse;
 import cl.barriodigital.catalog.exception.DuplicateProcedureException;
+import cl.barriodigital.catalog.exception.InvalidProcedureException;
 import cl.barriodigital.catalog.exception.ProcedureNotFoundException;
+import cl.barriodigital.catalog.model.FieldType;
+import cl.barriodigital.catalog.model.ProcedureField;
 import cl.barriodigital.catalog.model.ProcedureType;
 import cl.barriodigital.catalog.repository.ProcedureRepository;
 
@@ -69,6 +78,14 @@ public class ProcedureService {
         find(id, true).setActive(true);
     }
 
+    /** Cambia solo el cupo diario: es lo que puede ajustar el Operador. */
+    @Transactional
+    public ProcedureResponse updateQuota(Long id, int dailyQuota) {
+        ProcedureType entity = find(id, true);
+        entity.setDailyQuota(dailyQuota);
+        return ProcedureResponse.from(entity);
+    }
+
     private ProcedureType find(Long id, boolean includeInactive) {
         return (includeInactive
                 ? repository.findById(id)
@@ -80,6 +97,55 @@ public class ProcedureService {
         entity.setName(name);
         entity.setRequirements(request.requirements().trim());
         entity.setDailyQuota(request.dailyQuota());
+        entity.setCategory(request.category() == null || request.category().isBlank()
+                ? "General" : request.category().trim());
+        applyFields(entity, request.fields() == null ? List.of() : request.fields());
+    }
+
+    /**
+     * Sincroniza los campos por clave (actualiza los que siguen, agrega los nuevos, quita los que faltan).
+     * No se borra y se vuelve a insertar: Hibernate ejecuta los INSERT antes que los DELETE y chocaría
+     * con la restricción UNIQUE (trámite, clave).
+     */
+    private void applyFields(ProcedureType entity, List<FieldRequest> requested) {
+        Set<String> keys = new HashSet<>();
+        for (FieldRequest f : requested) {
+            if (!keys.add(f.key())) {
+                throw new InvalidProcedureException("La clave de campo '" + f.key() + "' está repetida");
+            }
+            if (f.type() == FieldType.SELECT && parseOptions(f.options()).size() < 2) {
+                throw new InvalidProcedureException(
+                        "El campo '" + f.label() + "' es una lista y necesita al menos dos opciones");
+            }
+        }
+
+        Map<String, ProcedureField> current = new LinkedHashMap<>();
+        entity.getFields().forEach(f -> current.put(f.getKey(), f));
+        entity.getFields().removeIf(f -> !keys.contains(f.getKey()));
+
+        int position = 0;
+        for (FieldRequest f : requested) {
+            ProcedureField field = current.get(f.key());
+            if (field == null) {
+                field = new ProcedureField();
+                field.setProcedure(entity);
+                field.setKey(f.key());
+                entity.getFields().add(field);
+            }
+            field.setLabel(f.label().trim());
+            field.setType(f.type());
+            field.setRequired(f.required());
+            field.setHelp(f.help() == null || f.help().isBlank() ? null : f.help().trim());
+            field.setOptions(f.type() == FieldType.SELECT ? String.join("|", parseOptions(f.options())) : null);
+            field.setPosition(position++);
+        }
+    }
+
+    private static List<String> parseOptions(String raw) {
+        if (raw == null) {
+            return List.of();
+        }
+        return Arrays.stream(raw.split("\\|")).map(String::trim).filter(o -> !o.isEmpty()).distinct().toList();
     }
 
     private ProcedureResponse save(ProcedureType entity, String name) {

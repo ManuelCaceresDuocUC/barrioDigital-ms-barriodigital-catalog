@@ -30,6 +30,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, ex.getMessage(), null);
     }
 
+    @ExceptionHandler(InvalidProcedureException.class)
+    public ResponseEntity<ApiError> handleInvalid(InvalidProcedureException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), null);
+    }
+
     @ExceptionHandler(QuotaExhaustedException.class)
     public ResponseEntity<ApiError> handleQuotaExhausted(QuotaExhaustedException ex) {
         return build(HttpStatus.CONFLICT, ex.getMessage(), null);
